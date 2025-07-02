@@ -13,7 +13,7 @@ pagetable_t kernel_pagetable;
 
 extern char etext[];  // kernel.ld sets this to end of kernel code.
 
-//extern char trampoline[]; // trampoline.S
+extern char trampoline[]; // trampoline.S
 
 // Make a direct-map page table for the kernel.
 pagetable_t
@@ -44,11 +44,11 @@ kvmmake(void)
   // the highest virtual address in the kernel.
 
   //! don't use trampoline yet, it is not implemented
-  //kvmmap(kpgtbl, TRAMPOLINE, (uint64)trampoline, PGSIZE, PTE_R | PTE_X);
+  kvmmap(kpgtbl, TRAMPOLINE, (uint64)trampoline, PGSIZE, PTE_R | PTE_X);
 
   //! don't use proc kernel stacks
   // allocate and map a kernel stack for each process.
-  // proc_mapstacks(kpgtbl);
+  proc_mapstacks(kpgtbl);
   
   return kpgtbl;
 }

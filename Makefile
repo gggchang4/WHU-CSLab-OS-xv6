@@ -15,6 +15,8 @@ OBJS = \
   $K/plic.o \
   $K/kernelvec.o \
   $K/trap.o \
+  $K/swtch.o \
+  $K/trampoline.o \
 
 
 # riscv64-unknown-elf- or riscv64-linux-gnu-

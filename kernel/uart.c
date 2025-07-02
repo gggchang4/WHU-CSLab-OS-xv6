@@ -133,7 +133,6 @@ uartputc_sync(int c)
 void
 uartstart()
 { 
-  1111
   while(1){
     if(uart_tx_w == uart_tx_r){
       // transmit buffer is empty.
