@@ -2,14 +2,12 @@
 // formatted console output -- printf, panic.
 //
 
+// 把所有调用到console的函数改为直接调用console内部的函数
 #include <stdarg.h>
 
 #include "types.h"
 #include "param.h"
 #include "spinlock.h"
-#include "sleeplock.h"
-#include "fs.h"
-#include "file.h"
 #include "memlayout.h"
 #include "riscv.h"
 #include "defs.h"
@@ -46,17 +44,17 @@ printint(long long xx, int base, int sign)
     buf[i++] = '-';
 
   while(--i >= 0)
-    consputc(buf[i]);
+    uartputc_sync(buf[i]);
 }
 
 static void
 printptr(uint64 x)
 {
   int i;
-  consputc('0');
-  consputc('x');
+  uartputc_sync('0');
+  uartputc_sync('x');
   for (i = 0; i < (sizeof(uint64) * 2); i++, x <<= 4)
-    consputc(digits[x >> (sizeof(uint64) * 8 - 4)]);
+    uartputc_sync(digits[x >> (sizeof(uint64) * 8 - 4)]);
 }
 
 // Print to the console.
@@ -74,7 +72,7 @@ printf(char *fmt, ...)
   va_start(ap, fmt);
   for(i = 0; (cx = fmt[i] & 0xff) != 0; i++){
     if(cx != '%'){
-      consputc(cx);
+      uartputc_sync(cx);
       continue;
     }
     i++;
@@ -112,15 +110,15 @@ printf(char *fmt, ...)
       if((s = va_arg(ap, char*)) == 0)
         s = "(null)";
       for(; *s; s++)
-        consputc(*s);
+        uartputc_sync(*s);
     } else if(c0 == '%'){
-      consputc('%');
+      uartputc_sync('%');
     } else if(c0 == 0){
       break;
     } else {
       // Print unknown % sequence to draw attention.
-      consputc('%');
-      consputc(c0);
+      uartputc_sync('%');
+      uartputc_sync(c0);
     }
 
 #if 0

@@ -95,7 +95,7 @@ uartputc(int c)
   while(uart_tx_w == uart_tx_r + UART_TX_BUF_SIZE){
     // buffer is full.
     // wait for uartstart() to open up space in the buffer.
-    sleep(&uart_tx_r, &uart_tx_lock);
+    //sleep(&uart_tx_r, &uart_tx_lock);
   }
   uart_tx_buf[uart_tx_w % UART_TX_BUF_SIZE] = c;
   uart_tx_w += 1;
@@ -132,7 +132,8 @@ uartputc_sync(int c)
 // called from both the top- and bottom-half.
 void
 uartstart()
-{
+{ 
+  1111
   while(1){
     if(uart_tx_w == uart_tx_r){
       // transmit buffer is empty.
@@ -151,7 +152,7 @@ uartstart()
     uart_tx_r += 1;
     
     // maybe uartputc() is waiting for space in the buffer.
-    wakeup(&uart_tx_r);
+    //wakeup(&uart_tx_r);
     
     WriteReg(THR, c);
   }
@@ -181,7 +182,7 @@ uartintr(void)
     int c = uartgetc();
     if(c == -1)
       break;
-    consoleintr(c);
+    uartputc_sync(c); // echo the character
   }
 
   // send buffered characters.
