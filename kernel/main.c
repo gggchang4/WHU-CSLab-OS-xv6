@@ -11,18 +11,22 @@ void main()
 {
   if (cpuid() == 0)
   {
-    printf("Hello there,my cpu %d is booting\n", cpuid());
-    uartinit();
+    consoleinit();
     printfinit();
-    kinit();        // physical page allocator
-    kvminit();      // create kernel page table
-    kvminithart();  // turn on paging
-    procinit();      // process table
-    trapinit();     // trap vectors
-    trapinithart(); // install kernel trap vector
-    plicinit();     // set up interrupt controller
-    plicinithart(); // ask PLIC for device interrupts
-    intr_on();      // enable interrupts in supervisor mode
+    printf("Hello there,my cpu %d is booting\n", cpuid());
+    kinit();            // physical page allocator
+    kvminit();          // create kernel page table
+    kvminithart();      // turn on paging
+    procinit();         // process table
+    trapinit();         // trap vectors
+    trapinithart();     // install kernel trap vector
+    plicinit();         // set up interrupt controller
+    plicinithart();     // ask PLIC for device interrupts
+    intr_on();          // enable interrupts in supervisor mode
+    binit();            // buffer cache
+    iinit();            // inode table
+    fileinit();         // file table
+    virtio_disk_init(); // emulated hard disk
     __sync_synchronize();
     started = 1;
     printf("I'm going to start the first user process\n");
@@ -39,6 +43,5 @@ void main()
     __sync_synchronize();
     printf("Hello there,my cpu %d is booting\n", cpuid());
   }
-  while (1)
-    ;
+  scheduler();
 }

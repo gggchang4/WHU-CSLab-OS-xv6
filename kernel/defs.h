@@ -16,11 +16,12 @@ void            brelse(struct buf*);
 void            bwrite(struct buf*);
 void            bpin(struct buf*);
 void            bunpin(struct buf*);
-
+int             blocktest(void);
 // console.c
 void            consoleinit(void);
 void            consoleintr(int);
 void            consputc(int);
+int             consolewrite(int,uint64,int);
 
 // exec.c
 int             exec(char*, char**);

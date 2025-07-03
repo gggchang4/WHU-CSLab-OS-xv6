@@ -26,8 +26,7 @@ pagetable_t kvmmake(void) {
   kvmmap(kpgtbl, UART0, UART0, PGSIZE, PTE_R | PTE_W);
 
   // virtio mmio disk interface
-  // !dont need disk
-  // kvmmap(kpgtbl, VIRTIO0, VIRTIO0, PGSIZE, PTE_R | PTE_W);
+  kvmmap(kpgtbl, VIRTIO0, VIRTIO0, PGSIZE, PTE_R | PTE_W);
 
   // PLIC
   kvmmap(kpgtbl, PLIC, PLIC, 0x4000000, PTE_R | PTE_W);
@@ -201,13 +200,33 @@ pagetable_t uvmcreate() {
 // sz must be less than a page.
 void uvmfirst(pagetable_t pagetable, uchar *src, uint sz) {
   char *mem;
+  uint64 pages_needed = PGROUNDUP(sz) / PGSIZE;  // 计算需要的页数
+  uint64 i, offset;
 
-  if (sz >= PGSIZE)
-    panic("uvmfirst: more than a page");
-  mem = kalloc();
-  memset(mem, 0, PGSIZE);
-  mappages(pagetable, 0, PGSIZE, (uint64)mem, PTE_W | PTE_R | PTE_X | PTE_U);
-  memmove(mem, src, sz);
+  for (i = 0; i < pages_needed; i++) {
+    mem = kalloc();
+    if (mem == 0)
+      panic("uvmfirst: out of memory");
+    memset(mem, 0, PGSIZE);
+    
+    // 计算本页要复制的数据大小
+    offset = i * PGSIZE;
+    uint copy_size = sz - offset;
+    if (copy_size > PGSIZE)
+      copy_size = PGSIZE;
+    
+    // 映射页面
+    if (mappages(pagetable, i * PGSIZE, PGSIZE, (uint64)mem, 
+                 PTE_W | PTE_R | PTE_X | PTE_U) < 0) {
+      kfree(mem);
+      panic("uvmfirst: mappages failed");
+    }
+    
+    // 复制数据到这一页
+    if (copy_size > 0) {
+      memmove(mem, src + offset, copy_size);
+    }
+  }
 }
 
 // Allocate PTEs and physical memory to grow process from oldsz to
