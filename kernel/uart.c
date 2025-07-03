@@ -13,7 +13,7 @@
 // the UART control registers are memory-mapped
 // at address UART0. this macro returns the
 // address of one of the registers.
-#define Reg(reg) ((volatile unsigned char *)(UART0 + (reg)))
+#define Reg(reg) ((volatile unsigned char *)(UART0 + reg))
 
 // the UART control registers.
 // some have different meanings for
@@ -83,6 +83,11 @@ uartinit(void)
 // because it may block, it can't be called
 // from interrupts; it's only suitable for use
 // by write().
+
+// alternate version of uartputc() that doesn't 
+// use interrupts, for use by kernel printf() and
+// to echo characters. it spins waiting for the uart's
+// output register to be empty.
 void
 uartputc(int c)
 {
@@ -92,26 +97,26 @@ uartputc(int c)
     for(;;)
       ;
   }
-  while(uart_tx_w == uart_tx_r + UART_TX_BUF_SIZE){
-    // buffer is full.
-    // wait for uartstart() to open up space in the buffer.
-    //sleep(&uart_tx_r, &uart_tx_lock);
+
+  while(1){
+    if(uart_tx_w == uart_tx_r + UART_TX_BUF_SIZE){
+      // buffer is full.
+      // wait for uartstart() to open up space in the buffer.
+      sleep(&uart_tx_r, &uart_tx_lock);
+    } else {
+      uart_tx_buf[uart_tx_w % UART_TX_BUF_SIZE] = c;
+      uart_tx_w += 1;
+      uartstart();
+      release(&uart_tx_lock);
+      return;
+    }
   }
-  uart_tx_buf[uart_tx_w % UART_TX_BUF_SIZE] = c;
-  uart_tx_w += 1;
-  uartstart();
-  release(&uart_tx_lock);
 }
 
-
-// alternate version of uartputc() that doesn't 
-// use interrupts, for use by kernel printf() and
-// to echo characters. it spins waiting for the uart's
-// output register to be empty.
 void
 uartputc_sync(int c)
 {
-  push_off();
+  //push_off();
 
   if(panicked){
     for(;;)
@@ -123,7 +128,7 @@ uartputc_sync(int c)
     ;
   WriteReg(THR, c);
 
-  pop_off();
+  //pop_off();
 }
 
 // if the UART is idle, and a character is waiting
@@ -132,11 +137,10 @@ uartputc_sync(int c)
 // called from both the top- and bottom-half.
 void
 uartstart()
-{ 
+{
   while(1){
     if(uart_tx_w == uart_tx_r){
       // transmit buffer is empty.
-      ReadReg(ISR);
       return;
     }
     
@@ -170,9 +174,6 @@ uartgetc(void)
   }
 }
 
-// handle a uart interrupt, raised because input has
-// arrived, or the uart is ready for more output, or
-// both. called from devintr().
 void
 uartintr(void)
 {
@@ -181,7 +182,7 @@ uartintr(void)
     int c = uartgetc();
     if(c == -1)
       break;
-    uartputc_sync(c); // echo the character
+    uartputc_sync(c);
   }
 
   // send buffered characters.
