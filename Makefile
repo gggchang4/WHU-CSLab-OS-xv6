@@ -18,6 +18,8 @@ OBJS = \
 	$K/trap.o \
 	$K/syscall.o \
 	$K/sysproc.o \
+	$K/sysfile.o \
+	$K/exec.o \
 	$K/bio.o \
   $K/fs.o \
   $K/log.o \
@@ -119,28 +121,30 @@ mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 # http://www.gnu.org/software/make/manual/html_node/Chained-Rules.html
 #.PRECIOUS: %.o
 
-# UPROGS=\
-# 	$U/_cat\
-# 	$U/_echo\
-# 	$U/_forktest\
-# 	$U/_grep\
-# 	$U/_init\
-# 	$U/_kill\
-# 	$U/_ln\
-# 	$U/_ls\
-# 	$U/_mkdir\
-# 	$U/_rm\
-# 	$U/_sh\
-# 	$U/_stressfs\
-# 	$U/_usertests\
-# 	$U/_grind\
-# 	$U/_wc\
-# 	$U/_zombie\
-# 	$U/_sleep\
-# 	$U/_find\
-# 	$U/_xargs\
-# 	$U/_findx\
-# 	$U/_trace\
+UPROGS=\
+	$U/_execchild1\
+
+ULIB = $U/usys.o $U/printf.o $U/umalloc.o
+
+$U/usys.S : $U/usys.pl
+	perl $U/usys.pl > $U/usys.S
+
+$U/usys.o : $U/usys.S
+	$(CC) $(CFLAGS) -c -o $U/usys.o $U/usys.S
+
+$U/ulib.o: $U/ulib.c
+	$(CC) $(CFLAGS) -c -o $U/ulib.o $U/ulib.c
+
+$U/printf.o: $U/printf.c
+	$(CC) $(CFLAGS) -c -o $U/printf.o $U/printf.c
+
+$U/umalloc.o: $U/umalloc.c
+	$(CC) $(CFLAGS) -c -o $U/umalloc.o $U/umalloc.c
+
+$U/_%: $U/%.o $(ULIB)
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $^
+	$(OBJDUMP) -S $@ > $*.asm
+	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $*.sym
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
@@ -170,7 +174,7 @@ QEMUOPTS += -global virtio-mmio.force-legacy=false
 QEMUOPTS += -drive file=fs.img,if=none,format=raw,id=x0
 QEMUOPTS += -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
-qemu: $K/kernel
+qemu: $K/kernel fs.img
 	$(QEMU) $(QEMUOPTS)
 
 .gdbinit: .gdbinit.tmpl-riscv

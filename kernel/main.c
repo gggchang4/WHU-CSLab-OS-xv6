@@ -37,11 +37,11 @@ void main()
   {
     while (started == 0)
       ;
-    printf("Enabling interrupts...\n");
-    intr_on(); // enable interrupts in supervisor mode
-    printf("Interrupts enabled, waiting for timer...\n");
     __sync_synchronize();
-    printf("Hello there,my cpu %d is booting\n", cpuid());
+        printf("cpu %d is booting!\n", cpuid());
+        kvminithart();    // turn on paging
+        trapinithart();   // install kernel trap vector
+        plicinithart();   // ask PLIC for device interrupts
   }
   scheduler();
 }

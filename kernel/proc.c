@@ -637,6 +637,7 @@ void userinit(void)
   safestrcpy(p->name, "initcode", sizeof(p->name));
   printf("initproc name: %s\n", p->name);
 
+  p->cwd = namei("/");
   p->state = RUNNABLE;
   release(&p->lock);
 }
@@ -694,10 +695,10 @@ fork(void)
   np->trapframe->a0 = 0;
 
   // // increment reference counts on open file descriptors.
-  // for(i = 0; i < NOFILE; i++)
+  // for(int i = 0; i < NOFILE; i++)
   //   if(p->ofile[i])
   //     np->ofile[i] = filedup(p->ofile[i]);
-  // np->cwd = idup(p->cwd);
+  np->cwd = idup(p->cwd);
 
   safestrcpy(np->name, p->name, sizeof(p->name));
 
@@ -742,7 +743,7 @@ exit(int status)
   if(p == initproc)
     panic("init exiting");
 
-  // Close all open files.
+  // //Close all open files.
   // for(int fd = 0; fd < NOFILE; fd++){
   //   if(p->ofile[fd]){
   //     struct file *f = p->ofile[fd];
@@ -751,10 +752,10 @@ exit(int status)
   //   }
   // }
 
-  // begin_op();
-  // iput(p->cwd);
-  // end_op();
-  // p->cwd = 0;
+  begin_op();
+  iput(p->cwd);
+  end_op();
+  p->cwd = 0;
 
   acquire(&wait_lock);
 
@@ -913,22 +914,22 @@ yield(void)
 // will swtch to forkret.
 void forkret(void)
 {
- // static int first = 1;
+  static int first = 1;
 
   // Still holding p->lock from scheduler.
   release(&myproc()->lock);
 
-  // if (first)
-  // {
-  //   // File system initialization must be run in the context of a
-  //   // regular process (e.g., because it calls sleep), and thus cannot
-  //   // be run from main().
-  //   fsinit(ROOTDEV);
+  if (first)
+  {
+    // File system initialization must be run in the context of a
+    // regular process (e.g., because it calls sleep), and thus cannot
+    // be run from main().
+    fsinit(ROOTDEV);
 
-  //   first = 0;
-  //   // ensure other cores see first=0.
-  //   __sync_synchronize();
-  // }
+    first = 0;
+    // ensure other cores see first=0.
+    __sync_synchronize();
+  }
 
   usertrapret();
 }
