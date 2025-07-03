@@ -1,5 +1,5 @@
 OUTPUT_ARCH( "riscv" )
-ENTRY( _entry )
+ENTRY( _entry ) 
 
 SECTIONS
 {
@@ -7,16 +7,11 @@ SECTIONS
    * ensure that entry.S / _entry is at 0x80000000,
    * where qemu's -kernel jumps.
    */
-  . = 0x80000000;
-
+  . = 0x80000000; 
   .text : {
     *(.text .text.*)
-    . = ALIGN(0x1000);
-    _trampoline = .;
-    *(trampsec)
-    . = ALIGN(0x1000);
-    ASSERT(. - _trampoline == 0x1000, "error: trampoline larger than one page");
-    PROVIDE(etext = .);
+    . = ALIGN(0x1000);  
+    PROVIDE(etext = .); 
   }
 
   .rodata : {
