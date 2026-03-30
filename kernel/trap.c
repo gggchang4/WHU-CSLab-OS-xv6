@@ -224,12 +224,6 @@ int devintr()
   {
     // timer interrupt.
     clockintr();
-    clock_trap_times++;
-    if (clock_trap_times > 30)
-    {
-      clock_trap_times = 0;
-      printf("T");
-    }
     return 2;
   }
   else

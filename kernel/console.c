@@ -88,13 +88,13 @@ consoleread(int user_dst, uint64 dst, int n)
   while(n > 0){
     // wait until interrupt handler has put some
     // input into cons.buffer.
-    // while(cons.r == cons.w){
-    //   if(killed(myproc())){
-    //     release(&cons.lock);
-    //     return -1;
-    //   }
-    //   sleep(&cons.r, &cons.lock);
-    // }
+    while(cons.r == cons.w){
+      if(killed(myproc())){
+        release(&cons.lock);
+        return -1;
+      }
+      sleep(&cons.r, &cons.lock);
+    }
 
     c = cons.buf[cons.r++ % INPUT_BUF_SIZE];
 
@@ -187,6 +187,6 @@ consoleinit(void)
 
   // connect read and write system calls
   // to consoleread and consolewrite.
-  devsw[1].read = consoleread;
-  devsw[1].write = consolewrite;
+  // devsw[CONSOLE].read = consoleread;
+  // devsw[CONSOLE].write = consolewrite;
 }

@@ -21,6 +21,7 @@ int             blocktest(void);
 void            consoleinit(void);
 void            consoleintr(int);
 void            consputc(int);
+int             consoleread(int, uint64, int);
 int             consolewrite(int,uint64,int);
 
 // exec.c

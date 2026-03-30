@@ -167,7 +167,7 @@ sys_write(void)
 
   int fd_test;
   argint(0, &fd_test);
-  if (fd_test == 1)
+  if (fd_test <3)
     return consolewrite(1, p, n);
   else if (fd_test == 3)
     return blocktest();
